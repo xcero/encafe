@@ -243,6 +243,9 @@
         var layer_SEGMENTOS_3 = new L.geoJson(json_SEGMENTOS_3, {
             attribution: '',
             interactive: true,
+            // One canvas for all 2,548 segment polygons instead of 2,548 SVG
+            // paths. The centroid layer keeps its own renderer.
+            renderer: L.canvas({pane: 'pane_SEGMENTOS_3'}),
             dataVar: 'json_SEGMENTOS_3',
             layerName: 'layer_SEGMENTOS_3',
             pane: 'pane_SEGMENTOS_3',
