@@ -3,6 +3,9 @@
 # private-data/ is never published; it is bundled into the function instead.
 
 [build]
+  # Explicit no-op: the repo has a Gemfile, and without this Netlify
+  # autodetects Jekyll and tries to build the whole site.
+  command = "echo no build step"
   publish = "poc"
   functions = "netlify/functions"
 
