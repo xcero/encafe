@@ -9,6 +9,44 @@ https://xcero.github.io/encafe
 **Cesar Romero**  
 **Proyecto: Exportación QGIS con el plugin qgis2web (pruebas)**
 
+### Estructura del sitio
+
+El sitio es un proyecto [Astro](https://astro.build). La portada se arma en
+`src/pages/index.astro`; el mapa exportado con qgis2web vive completo en
+`public/mapa/` y Astro lo copia tal cual al build, sin tocarlo.
+
+```
+src/pages/index.astro   portada
+public/mapa/            salida de qgis2web  -> /mapa/
+public/portada.svg      centroides por cordillera, generado de los datos
+scripts/simplify.mjs    simplificación de la capa de polígonos
+```
+
+```bash
+npm install
+npm run dev      # http://localhost:4321
+npm run build    # -> dist/
+```
+
+Se publica en GitHub Pages con el workflow `.github/workflows/deploy-pages.yml`,
+y en Netlify con el `netlify.toml`. Los enlaces de la portada son relativos para
+que el mismo build sirva en la raíz y bajo `/encafe/`.
+
+### Después de cada exportación desde QGIS
+
+qgis2web reescribe `public/mapa/` entero. La capa de segmentos sale de QGIS con
+coordenadas a 13-15 decimales y pesa unos 44 MB; hay que volver a simplificarla:
+
+```bash
+node scripts/simplify.mjs public/mapa/data/SEGMENTOS_3.js
+#   vertices  1,050,929 -> 270,274
+#   size      44.09 MB -> 7.39 MB  (83% smaller)
+```
+
+Los polígonos se dibujan en un `canvas` en vez de 2,548 elementos SVG; esa línea
+(`renderer: L.canvas(...)` en el `L.geoJson` de SEGMENTOS) también se pierde al
+reexportar y hay que volver a ponerla.
+
 ### Descripción del Proyecto
 Este proyecto tiene como objetivo guiar en la exportación de datos de QGIS a una aplicación web utilizando el plugin qgis2web. Se explicará cómo agregar datos tabulares a QGIS, reproyectar datos para que coincidan con la proyección de OpenStreetMap, editar datos, estilizar el mapa y finalmente exportar y personalizar el código Leaflet generado.
 

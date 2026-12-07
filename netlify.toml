@@ -1,14 +1,10 @@
-# Static deploy of the map, same layout GitHub Pages serves.
-# The repo has a Gemfile, so without an explicit command Netlify autodetects
-# Jekyll and tries to build; there is nothing to build here.
-
 [build]
-  command = "echo no build step"
-  publish = "."
+  command = "npm run build"
+  publish = "dist"
 
-# Big JSON-in-a-script-tag layers. Netlify gzips by default; make sure the
-# browser is allowed to cache them, since they change rarely.
+# The qgis2web output under /mapa/ is copied verbatim from public/.
+# Its data layers change only when the map is re-exported from QGIS.
 [[headers]]
-  for = "/data/*"
+  for = "/mapa/data/*"
   [headers.values]
     Cache-Control = "public, max-age=3600"
