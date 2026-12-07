@@ -8,3 +8,11 @@
   for = "/mapa/data/*"
   [headers.values]
     Cache-Control = "public, max-age=3600"
+
+# Netlify builds this repo from git on every push to main.
+#
+# If you ever move the Netlify deploy into the GitHub Actions workflow
+# (see .github/workflows/deploy-pages.yml), uncomment the line below so the
+# same commit is not built twice. "exit 0" means "nothing changed, skip".
+#
+#   ignore = "exit 0"

@@ -1,4 +1,4 @@
-name: Build and deploy to GitHub Pages
+name: Build and deploy
 
 on:
   push:
@@ -29,6 +29,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+      # Optional second target. Netlify also builds this repo on its own, so
+      # this step stays dormant until NETLIFY_AUTH_TOKEN exists as a repo
+      # secret. Set it, then flip `ignore` in netlify.toml to stop Netlify
+      # from building the same commit a second time.
+      - name: Deploy the same build to Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: f456a569-1c11-4c78-985a-ff26f34666e4
+        if: ${{ env.NETLIFY_AUTH_TOKEN != '' }}
+        run: npx --yes netlify-cli@27 deploy --prod --dir dist --no-build
 
   deploy:
     needs: build
