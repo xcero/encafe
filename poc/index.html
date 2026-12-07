@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>ENCAFE — segmentos (acceso restringido)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html,body{margin:0;height:100%;font:14px system-ui,sans-serif}
+  #map{height:100%}
+  #gate{position:absolute;inset:0;display:grid;place-items:center;background:#f6f5f3;z-index:1000}
+  #gate div{max-width:28rem;text-align:center}
+  button{font:inherit;padding:.6rem 1.1rem;border:1px solid #333;background:#fff;cursor:pointer;border-radius:4px}
+  #status{position:absolute;bottom:.5rem;left:.5rem;z-index:1000;background:#fff;padding:.3rem .6rem;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="gate"><div>
+  <h1>Segmentos del marco censal</h1>
+  <p>Los polígonos incluyen conteos de vivienda por segmento. Solo para colaboradores del repositorio.</p>
+  <p><button id="login">Entrar con GitHub</button></p>
+  <p id="err" style="color:#b00"></p>
+</div></div>
+<div id="status" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const RANGES = ['apaneca-ilamatepec','balsamo-quezaltepec','tecapa-chinameca',
+                'cacahuatique-nahuaterique','alotepec-metapan','chinchotepec'];
+const COLORS = ['#8c6a4a','#b08968','#6b705c','#a5a58d','#7f5539','#9c6644'];
+
+const gate = document.getElementById('gate');
+const errEl = document.getElementById('err');
+const statusEl = document.getElementById('status');
+
+// --- token handling -------------------------------------------------------
+// auth-callback sends us back with #token=...&state=... . A fragment is never
+// sent to the server, so it stays out of logs. We check the state against the
+// value we generated before the redirect, keep the token for this tab only,
+// and wipe the fragment so it does not sit in the address bar.
+(function readCallback() {
+  if (!location.hash.startsWith('#token=')) return;
+  const p = new URLSearchParams(location.hash.slice(1));
+  const expected = sessionStorage.getItem('oauth_state');
+  history.replaceState(null, '', location.pathname);
+  if (!expected || p.get('state') !== expected) {
+    errEl.textContent = 'El state no coincide. Volvé a intentar.';
+    return;
+  }
+  sessionStorage.removeItem('oauth_state');
+  sessionStorage.setItem('gh_token', p.get('token'));
+})();
+
+document.getElementById('login').onclick = () => {
+  const state = crypto.randomUUID();
+  sessionStorage.setItem('oauth_state', state);
+  location.href = '/api/auth-start?state=' + encodeURIComponent(state);
+};
+
+// --- map ------------------------------------------------------------------
+const token = sessionStorage.getItem('gh_token');
+if (token) start(token);
+
+async function start(token) {
+  gate.hidden = true;
+  statusEl.hidden = false;
+  const map = L.map('map').setView([13.6403, -88.9108], 9);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap'
+  }).addTo(map);
+
+  let loaded = 0, segments = 0;
+  for (let i = 0; i < RANGES.length; i++) {
+    const r = RANGES[i];
+    statusEl.textContent = `cargando ${r}…`;
+    const res = await fetch('/api/segmentos?range=' + r, {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    if (res.status === 401 || res.status === 403) {
+      sessionStorage.removeItem('gh_token');
+      gate.hidden = false;
+      errEl.textContent = (await res.json()).error;
+      return;
+    }
+    if (!res.ok) { statusEl.textContent = `${r}: HTTP ${res.status}`; continue; }
+    const gj = await res.json();
+    segments += gj.features.length;
+    L.geoJSON(gj, {
+      style: { color: COLORS[i], weight: 1, fillOpacity: .35 },
+      onEachFeature: (f, l) => l.bindPopup(
+        `<b>${f.properties.CORDILLERA}</b><br>${f.properties.DEPTO} — ${f.properties.MPIO}` +
+        `<br>segmento ${f.properties.COD_SEG_CE}<br>viviendas: ${f.properties.VIV_ACTUAL}`)
+    }).addTo(map);
+    loaded++;
+    statusEl.textContent = `${loaded}/${RANGES.length} cordilleras · ${segments} segmentos`;
+  }
+}
+</script>
+</body>
+</html>

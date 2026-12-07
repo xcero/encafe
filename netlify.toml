@@ -1,0 +1,16 @@
+# Proof of concept: GitHub OAuth in front of the segment data.
+# publish = "poc" so ONLY poc/ is served as static files.
+# private-data/ is never published; it is bundled into the function instead.
+
+[build]
+  publish = "poc"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["private-data/**"]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
