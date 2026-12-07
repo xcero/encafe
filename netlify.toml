@@ -1,6 +1,11 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # GitHub Actions builds this site once and publishes it to both GitHub Pages
+  # and Netlify, so Netlify must not build the same commit again.
+  # "exit 0" tells Netlify nothing changed. To hand the build back to Netlify,
+  # delete this line and drop the deploy step from the workflow.
+  ignore = "exit 0"
 
 # The qgis2web output under /mapa/ is copied verbatim from public/.
 # Its data layers change only when the map is re-exported from QGIS.
@@ -8,11 +13,3 @@
   for = "/mapa/data/*"
   [headers.values]
     Cache-Control = "public, max-age=3600"
-
-# Netlify builds this repo from git on every push to main.
-#
-# If you ever move the Netlify deploy into the GitHub Actions workflow
-# (see .github/workflows/deploy-pages.yml), uncomment the line below so the
-# same commit is not built twice. "exit 0" means "nothing changed, skip".
-#
-#   ignore = "exit 0"
