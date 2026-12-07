@@ -3,7 +3,9 @@
 
 	
 
-https://xcero.github.io/encafe
+https://xcero.github.io/encafe/ — portada y mapa en /mapa/
+https://encafe-sitio.netlify.app — el mismo build en Netlify
+
 ### Programa de Fortalecimiento de la Resiliencia Climática de los Bosques Cafetaleros El Salvador
 
 **Cesar Romero**  
